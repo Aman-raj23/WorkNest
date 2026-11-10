@@ -43,7 +43,7 @@ function KanbanColumn({ id, label, color, tasks, onSelectTask, onAddTaskToColumn
         </div>
         <button
           onClick={() => onAddTaskToColumn(id)}
-          className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white transition"
+          className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white transition cursor-pointer"
           title={`Add task to ${label}`}
         >
           <Plus size={14} />
@@ -52,13 +52,13 @@ function KanbanColumn({ id, label, color, tasks, onSelectTask, onAddTaskToColumn
 
       {/* Task List */}
       <SortableContext
-        items={tasks.map((t) => t.id.toString())}
+        items={tasks.map((t) => (t._id || t.id).toString())}
         strategy={verticalListSortingStrategy}
       >
         <div className="space-y-3 flex-1">
           {tasks.map((task) => (
             <TaskCard
-              key={task.id}
+              key={(task._id || task.id).toString()}
               task={task}
               onClick={() => onSelectTask(task)}
             />
@@ -88,7 +88,7 @@ export default function TaskBoard({ tasks = [], onTaskMove, onSelectTask, onAddT
 
   const handleDragStart = (event) => {
     const { active } = event;
-    const task = tasks.find((t) => t.id.toString() === active.id);
+    const task = tasks.find((t) => (t._id || t.id).toString() === active.id);
     if (task) setActiveTask(task);
   };
 
@@ -101,11 +101,9 @@ export default function TaskBoard({ tasks = [], onTaskMove, onSelectTask, onAddT
     const taskId = active.id;
     const overId = over.id;
 
-    // Check if dropped directly onto a column or onto another card
     let targetColumn = COLUMNS.find((col) => col.id === overId)?.id;
     if (!targetColumn) {
-      // It was dropped onto another task, find that task's column
-      const targetTask = tasks.find((t) => t.id.toString() === overId);
+      const targetTask = tasks.find((t) => (t._id || t.id).toString() === overId);
       if (targetTask) targetColumn = targetTask.status;
     }
 

@@ -1,8 +1,10 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Calendar, GripVertical, MessageSquare, Paperclip } from 'lucide-react';
+import { Calendar, GripVertical } from 'lucide-react';
 
 export default function TaskCard({ task, onClick }) {
+  const taskId = (task._id || task.id || '').toString();
+
   const {
     attributes,
     listeners,
@@ -10,7 +12,7 @@ export default function TaskCard({ task, onClick }) {
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: task.id.toString(), data: { task } });
+  } = useSortable({ id: taskId, data: { task } });
 
   const style = {
     transform: CSS.Translate.toString(transform),
@@ -46,10 +48,10 @@ export default function TaskCard({ task, onClick }) {
         <div className="flex items-center gap-1.5">
           <span
             className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${getPriorityStyle(
-              task.priority
+              task.priority || 'Medium'
             )}`}
           >
-            {task.priority}
+            {task.priority || 'Medium'}
           </span>
           {/* Drag Handle */}
           <div
@@ -77,15 +79,15 @@ export default function TaskCard({ task, onClick }) {
           {task.avatar ? (
             <img
               src={task.avatar}
-              alt={task.assignee}
+              alt={task.assignee || 'User'}
               className="w-5 h-5 rounded-full object-cover border border-slate-200"
             />
           ) : (
             <div className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 font-bold text-[9px] flex items-center justify-center">
-              {task.assignee?.charAt(0) || 'U'}
+              {(task.assignee || 'U').charAt(0)}
             </div>
           )}
-          <span className="truncate max-w-[80px]">{task.assignee}</span>
+          <span className="truncate max-w-[80px]">{task.assignee || 'Unassigned'}</span>
         </div>
 
         <div className="flex items-center gap-2 text-slate-400 text-[10px]">

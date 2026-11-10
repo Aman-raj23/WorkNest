@@ -1,46 +1,56 @@
-import { useState } from 'react';
-import { Plus, Search, LayoutGrid, List, FolderKanban, CheckCircle2, Clock, Users } from 'lucide-react';
-import { initialProjects } from '../../utils/mockData';
+import { useState, useEffect } from 'react';
+import { Plus, Search, LayoutGrid, List, FolderKanban, CheckCircle2, Clock, Users, Loader2 } from 'lucide-react';
+import { getProjects, createProject } from '../../services/projectService';
 import ProjectCard from '../../components/project/ProjectCard';
 import ProjectList from '../../components/project/ProjectList';
 import CreateProject from './CreateProject';
 import EmptyState from '../../components/common/EmptyState';
 import Button from '../../components/common/Button';
+import { toast } from 'sonner';
 
 export default function Projects() {
-  const [projects, setProjects] = useState(initialProjects);
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
+  const [viewMode, setViewMode] = useState('grid');
   const [showModal, setShowModal] = useState(false);
 
-  // Filter projects by tab & search
+  const fetchProjectsList = async () => {
+    try {
+      setLoading(true);
+      const data = await getProjects();
+      setProjects(data || []);
+    } catch (err) {
+      toast.error('Failed to load projects from server');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchProjectsList();
+  }, []);
+
+  const handleCreateProject = async (projectData) => {
+    try {
+      const newProj = await createProject(projectData);
+      setProjects((prev) => [newProj, ...prev]);
+      setShowModal(false);
+      toast.success(`Project "${projectData.title}" created successfully!`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to create project');
+    }
+  };
+
   const filteredProjects = projects.filter((p) => {
     const matchesTab = activeTab === 'All' || p.status === activeTab;
     const matchesSearch =
-      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.description.toLowerCase().includes(searchQuery.toLowerCase());
+      (p.title || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (p.category || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (p.description || '').toLowerCase().includes(searchQuery.toLowerCase());
     return matchesTab && matchesSearch;
   });
-
-  const handleCreateProject = (projectData) => {
-    const newProj = {
-      id: Date.now(),
-      title: projectData.title,
-      category: projectData.category,
-      description: projectData.description,
-      progress: 0,
-      dueDate: projectData.dueDate,
-      status: 'In Progress',
-      priority: 'Medium',
-      team: ['https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80'],
-      taskCount: { total: 0, completed: 0 },
-    };
-
-    setProjects([newProj, ...projects]);
-    setShowModal(false);
-  };
 
   const completedCount = projects.filter((p) => p.status === 'Completed').length;
   const inProgressCount = projects.filter((p) => p.status === 'In Progress').length;
@@ -52,7 +62,7 @@ export default function Projects() {
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Projects Directory</h1>
           <p className="text-xs text-slate-500">
-            Monitor cross-functional initiatives, progress, and team assignments
+            Monitor real projects, roadmap initiatives, and team deliverables
           </p>
         </div>
         <Button
@@ -65,7 +75,7 @@ export default function Projects() {
         </Button>
       </div>
 
-      {/* Quick Summary Metrics Strip (Stitch-aligned) */}
+      {/* Quick Summary Metrics Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
@@ -102,8 +112,8 @@ export default function Projects() {
             <Users size={18} />
           </div>
           <div>
-            <p className="text-[10px] font-bold uppercase text-slate-400">Contributors</p>
-            <p className="text-lg font-extrabold text-slate-900">8 Members</p>
+            <p className="text-[10px] font-bold uppercase text-slate-400">Team Status</p>
+            <p className="text-lg font-extrabold text-slate-900">Active</p>
           </div>
         </div>
       </div>
@@ -135,7 +145,7 @@ export default function Projects() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter by title or tag..."
+              placeholder="Filter by title or keyword..."
               className="w-full pl-9 pr-3.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-800"
             />
           </div>
@@ -144,7 +154,7 @@ export default function Projects() {
           <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/60">
             <button
               onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded-lg transition ${
+              className={`p-1.5 rounded-lg transition cursor-pointer ${
                 viewMode === 'grid'
                   ? 'bg-white text-indigo-600 shadow-2xs font-bold'
                   : 'text-slate-500 hover:text-slate-800'
@@ -155,7 +165,7 @@ export default function Projects() {
             </button>
             <button
               onClick={() => setViewMode('list')}
-              className={`p-1.5 rounded-lg transition ${
+              className={`p-1.5 rounded-lg transition cursor-pointer ${
                 viewMode === 'list'
                   ? 'bg-white text-indigo-600 shadow-2xs font-bold'
                   : 'text-slate-500 hover:text-slate-800'
@@ -169,20 +179,29 @@ export default function Projects() {
       </div>
 
       {/* Content Rendering: Grid vs List */}
-      {filteredProjects.length === 0 ? (
+      {loading ? (
+        <div className="py-20 flex flex-col items-center justify-center gap-2 text-slate-500">
+          <Loader2 size={24} className="animate-spin text-indigo-600" />
+          <p className="text-xs font-medium">Loading projects from database...</p>
+        </div>
+      ) : filteredProjects.length === 0 ? (
         <EmptyState
-          title="No projects found"
-          description="Try adjusting your filter or search keywords."
+          title={searchQuery || activeTab !== 'All' ? 'No matching projects found' : 'No projects yet'}
+          description={
+            searchQuery || activeTab !== 'All'
+              ? 'Try adjusting your filter or search keywords.'
+              : 'Create your first project to start organizing tasks, roadmaps, and sprint cycles.'
+          }
           action={
             <Button variant="primary" size="sm" onClick={() => setShowModal(true)}>
-              Create Project
+              Create First Project
             </Button>
           }
         />
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {filteredProjects.map((proj) => (
-            <ProjectCard key={proj.id} project={proj} />
+            <ProjectCard key={proj._id || proj.id} project={proj} />
           ))}
         </div>
       ) : (

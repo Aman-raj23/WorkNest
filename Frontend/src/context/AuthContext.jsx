@@ -8,100 +8,83 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // Initialize authentication from localStorage and verify with backend
   useEffect(() => {
-    // Check initial stored authentication
-    try {
+    const initAuth = async () => {
       const storedToken = localStorage.getItem('worknest_token');
       const storedUser = localStorage.getItem('worknest_user');
 
       if (storedToken) {
         setToken(storedToken);
         api.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
-      }
+        if (storedUser) {
+          try {
+            setUser(JSON.parse(storedUser));
+          } catch (e) {
+            console.error('Failed to parse cached user:', e);
+          }
+        }
 
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
-      } else if (storedToken) {
-        // Fallback default user if token exists
-        setUser({
-          id: 'usr_default',
-          name: 'Aman Raj',
-          email: 'amanraj@worknest.com',
-          role: 'Project Manager',
-          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-        });
+        // Verify session with backend
+        try {
+          const res = await api.get('/auth/me');
+          if (res.data?.data?.user) {
+            const verifiedUser = res.data.data.user;
+            setUser(verifiedUser);
+            localStorage.setItem('worknest_user', JSON.stringify(verifiedUser));
+          }
+        } catch (err) {
+          // If token is invalid or expired, clear session
+          if (err.response?.status === 401) {
+            localStorage.removeItem('worknest_token');
+            localStorage.removeItem('worknest_user');
+            setToken(null);
+            setUser(null);
+            delete api.defaults.headers.common['Authorization'];
+          }
+        }
       }
-    } catch (err) {
-      console.error('Failed to load session:', err);
-    } finally {
       setLoading(false);
-    }
+    };
+
+    initAuth();
   }, []);
 
   const login = async (email, password) => {
     try {
-      // If backend is active, this calls /auth/login, otherwise graceful fallback
-      let resUser, resToken;
-      try {
-        const res = await api.post('/auth/login', { email, password });
-        resUser = res.data.user;
-        resToken = res.data.token;
-      } catch (e) {
-        // Fallback for standalone demo mode
-        resUser = {
-          id: 'usr_demo',
-          name: email.split('@')[0] || 'Aman Raj',
-          email,
-          role: 'Project Lead',
-          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-        };
-        resToken = 'demo_jwt_token_' + Date.now();
-      }
+      const res = await api.post('/auth/login', { email, password });
+      const { user: loggedInUser, token: authToken } = res.data.data;
 
-      setUser(resUser);
-      setToken(resToken);
-      localStorage.setItem('worknest_token', resToken);
-      localStorage.setItem('worknest_user', JSON.stringify(resUser));
-      api.defaults.headers.common['Authorization'] = `Bearer ${resToken}`;
-      return { success: true };
+      setUser(loggedInUser);
+      setToken(authToken);
+      localStorage.setItem('worknest_token', authToken);
+      localStorage.setItem('worknest_user', JSON.stringify(loggedInUser));
+      api.defaults.headers.common['Authorization'] = `Bearer ${authToken}`;
+
+      return { success: true, user: loggedInUser };
     } catch (err) {
-      return {
-        success: false,
-        message: err.response?.data?.message || err.message || 'Login failed',
-      };
+      const message =
+        err.response?.data?.message || err.message || 'Login failed. Please check your credentials.';
+      return { success: false, message };
     }
   };
 
   const register = async (userData) => {
     try {
-      let resUser, resToken;
-      try {
-        const res = await api.post('/auth/register', userData);
-        resUser = res.data.user;
-        resToken = res.data.token;
-      } catch (e) {
-        // Fallback for standalone demo mode
-        resUser = {
-          id: 'usr_' + Date.now(),
-          name: userData.name,
-          email: userData.email,
-          role: userData.role || 'Developer',
-          avatar: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(userData.name)}`,
-        };
-        resToken = 'demo_jwt_token_' + Date.now();
-      }
+      const res = await api.post('/auth/register', userData);
+      const { user: registeredUser, token: authToken } = res.data.data;
 
-      setUser(resUser);
-      setToken(resToken);
-      localStorage.setItem('worknest_token', resToken);
-      localStorage.setItem('worknest_user', JSON.stringify(resUser));
-      api.defaults.headers.common['Authorization'] = `Bearer ${resToken}`;
-      return { success: true };
+      setUser(registeredUser);
+      setToken(authToken);
+      localStorage.setItem('worknest_token', authToken);
+      localStorage.setItem('worknest_user', JSON.stringify(registeredUser));
+      api.defaults.headers.common['Authorization'] = `Bearer ${authToken}`;
+
+      return { success: true, user: registeredUser };
     } catch (err) {
-      return {
-        success: false,
-        message: err.response?.data?.message || err.message || 'Registration failed',
-      };
+      const message =
+        err.response?.data?.message || err.message || 'Registration failed. Please try again.';
+      return { success: false, message };
     }
   };
 

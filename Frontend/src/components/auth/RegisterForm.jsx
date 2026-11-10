@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { User, Mail, Lock, Briefcase, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { User, Mail, Lock, Briefcase, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 
 export default function RegisterForm() {
   const navigate = useNavigate();
+  const { register } = useAuth();
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -13,14 +16,14 @@ export default function RegisterForm() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleRegister = (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
     if (!name || !email || !password || !confirmPassword) {
       setError("Please fill in all required fields.");
       return;
     }
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters long.");
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters long.");
       return;
     }
     if (password !== confirmPassword) {
@@ -31,23 +34,18 @@ export default function RegisterForm() {
     setError("");
     setLoading(true);
 
-    // Save initial user profile
-    localStorage.setItem(
-      "worknest_user",
-      JSON.stringify({
-        id: "usr_" + Date.now(),
-        name,
-        email,
-        role,
-        avatar: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}`,
-      })
-    );
-    localStorage.setItem("worknest_token", "jwt_token_" + Date.now());
-
-    setTimeout(() => {
+    try {
+      const result = await register({ name, email, password, role });
+      if (result.success) {
+        navigate("/dashboard");
+      } else {
+        setError(result.message || "Registration failed. Please try again.");
+      }
+    } catch (err) {
+      setError("Unable to connect to server. Please verify backend is running.");
+    } finally {
       setLoading(false);
-      navigate("/dashboard");
-    }, 400);
+    }
   };
 
   return (
@@ -75,7 +73,7 @@ export default function RegisterForm() {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Aman Raj"
+              placeholder="e.g. Aman Raj"
               className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition text-slate-800"
             />
           </div>
@@ -92,7 +90,7 @@ export default function RegisterForm() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="amanraj@worknest.com"
+              placeholder="you@company.com"
               className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition text-slate-800"
             />
           </div>
@@ -129,7 +127,7 @@ export default function RegisterForm() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 8 characters"
+              placeholder="At least 6 characters"
               className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition text-slate-800"
             />
             <button
@@ -164,7 +162,15 @@ export default function RegisterForm() {
           disabled={loading}
           className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl shadow-lg shadow-indigo-600/25 transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-60 cursor-pointer mt-2"
         >
-          {loading ? "Creating Account..." : "Create WorkNest Account"} <ArrowRight size={16} />
+          {loading ? (
+            <>
+              <Loader2 size={16} className="animate-spin" /> Creating Account...
+            </>
+          ) : (
+            <>
+              Create WorkNest Account <ArrowRight size={16} />
+            </>
+          )}
         </button>
       </form>
 
