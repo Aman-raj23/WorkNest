@@ -59,7 +59,12 @@ export const sendOtpEmail = async ({ toEmail, toName, otp, purpose = 'login' }) 
 
   if (!response.ok) {
     const errBody = await response.text().catch(() => '');
-    throw new Error(`Brevo API error (${response.status}): ${errBody || response.statusText}`);
+    console.error(`[Brevo] API error (${response.status}):`, errBody || response.statusText);
+    const message =
+      ENV.NODE_ENV === 'production'
+        ? 'Unable to send OTP email right now. Please try again later.'
+        : `Brevo API error (${response.status}): ${errBody || response.statusText}`;
+    throw new Error(message);
   }
 
   const data = await response.json().catch(() => ({}));

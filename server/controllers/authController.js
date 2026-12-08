@@ -94,12 +94,24 @@ const clearOtpFields = (user) => {
   user.otpAttempts = 0;
 };
 
+const PUBLIC_ROLES = [
+  'Project Lead',
+  'Developer',
+  'UI/UX Designer',
+  'QA Engineer',
+  'Product Owner',
+];
+
 export const register = async (req, res, next) => {
   try {
     const { name, email, password, role } = req.body;
 
     if (!name || !email || !password) {
       return sendError(res, 400, 'Please provide name, email, and password');
+    }
+
+    if (role && !PUBLIC_ROLES.includes(role)) {
+      return sendError(res, 400, 'Invalid role selected for registration');
     }
 
     const userExists = await User.findOne({ email: email.toLowerCase().trim() });
