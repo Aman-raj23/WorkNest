@@ -8,6 +8,7 @@ import {
   Check,
   X,
 } from 'lucide-react';
+import BrandLogo from '../common/BrandLogo';
 import { useAuth } from '../../context/AuthContext';
 import {
   getNotifications,
@@ -120,15 +121,12 @@ export default function Navbar({ onToggleSidebar }) {
           <Menu size={20} />
         </button>
 
-        <Link to="/dashboard" className="flex items-center gap-2.5 shrink-0">
-          <img
-            src="/WorkNest-logo.png"
-            alt="WorkNest"
-            className="h-8 w-auto object-contain"
+        <Link to="/dashboard" className="shrink-0 group">
+          <BrandLogo
+            size="lg"
+            textClassName="hidden sm:inline text-xl"
+            className="transition-transform group-hover:scale-[1.02]"
           />
-          <span className="font-extrabold text-base tracking-tight text-slate-900 hidden sm:inline">
-            WorkNest
-          </span>
         </Link>
       </div>
 

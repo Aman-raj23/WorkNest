@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { isManagerRole } from '../../utils/roles';
+import BrandLogo from '../common/BrandLogo';
 
 export default function Sidebar({ isOpen, onClose }) {
   const { user } = useAuth();
@@ -47,7 +48,7 @@ export default function Sidebar({ isOpen, onClose }) {
         <div className="flex flex-col overflow-y-auto p-4 space-y-4">
           {/* Mobile close button & brand header */}
           <div className="flex items-center justify-between lg:hidden pb-2 border-b border-slate-100">
-            <span className="font-bold text-slate-900 text-sm">Navigation</span>
+            <BrandLogo size="sm" />
             <button
               onClick={onClose}
               className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"

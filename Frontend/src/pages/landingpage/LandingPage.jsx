@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
+import BrandLogo from "../../components/common/BrandLogo";
 import {
   Sparkles,
   ArrowRight,
@@ -188,13 +189,12 @@ export default function LandingPage() {
       >
         <div className="h-16 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6">
           <div className="flex items-center gap-10">
-            <Link to="/" className="flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-xl bg-[#3525cd] flex items-center justify-center text-white shadow-md shadow-[#3525cd]/30 transition-transform group-hover:scale-105">
-                <Cpu size={20} className="text-white" />
-              </div>
-              <span className="text-xl font-bold tracking-tight text-[#0b1c30]">
-                WorkNest
-              </span>
+            <Link to="/" className="group">
+              <BrandLogo
+                size="md"
+                textClassName="text-[#0b1c30]"
+                className="transition-transform group-hover:scale-105"
+              />
             </Link>
 
             <nav className="hidden lg:flex items-center gap-7">
@@ -1496,13 +1496,8 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-6 lg:px-12 py-16">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
             <div>
-              <div className="flex items-center gap-2.5 text-[#0b1c30] mb-4">
-                <div className="w-8 h-8 rounded-xl bg-[#3525cd] flex items-center justify-center text-white">
-                  <Cpu size={18} />
-                </div>
-                <span className="text-base font-bold text-[#0b1c30]">
-                  WorkNest
-                </span>
+              <div className="mb-4">
+                <BrandLogo size="sm" textClassName="text-[#0b1c30]" />
               </div>
               <p className="text-xs text-[#464555] leading-relaxed mb-4">
                 Manage Smarter, Work Better. Built for velocity, alignment, and

@@ -1,6 +1,5 @@
-import React from "react";
 import { Outlet, Link } from "react-router-dom";
-import { Sparkles } from "lucide-react";
+import BrandLogo from "../components/common/BrandLogo";
 
 function AuthLayout() {
   return (
@@ -10,11 +9,12 @@ function AuthLayout() {
       <div className="absolute bottom-1/4 right-1/3 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
       {/* Brand Header */}
-      <Link to="/" className="flex items-center gap-2.5 mb-8 z-10 group">
-        <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-blue-500/30 group-hover:scale-105 transition-transform">
-          <Sparkles size={24} />
-        </div>
-        <span className="text-3xl font-extrabold text-white tracking-tight">WorkNest</span>
+      <Link to="/" className="mb-8 z-10 group">
+        <BrandLogo
+          size="xl"
+          theme="dark"
+          className="transition-transform group-hover:scale-105"
+        />
       </Link>
 
       {/* Auth Card Container */}
