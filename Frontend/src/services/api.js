@@ -1,10 +1,11 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const rawBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_BASE_URL = rawBaseUrl.trim().replace(/\/+$/, '');
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 60000, // 60s to handle Render free-tier cold starts
   headers: {
     'Content-Type': 'application/json',
   },
@@ -22,16 +23,26 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor — handle auth errors
+// Response interceptor — validate JSON responses & handle auth errors
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (typeof response.data === 'string' && response.data.includes('<!doctype html>')) {
+      return Promise.reject(
+        new Error(
+          'API configuration error: received HTML instead of JSON. Check VITE_API_URL in Vercel (must start with https:// and end with /api).'
+        )
+      );
+    }
+    return response;
+  },
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('worknest_token');
       localStorage.removeItem('worknest_user');
-      // Only redirect if not already on auth pages
-      if (!window.location.pathname.startsWith('/login') &&
-          !window.location.pathname.startsWith('/register')) {
+      if (
+        !window.location.pathname.startsWith('/login') &&
+        !window.location.pathname.startsWith('/register')
+      ) {
         window.location.href = '/login';
       }
     }

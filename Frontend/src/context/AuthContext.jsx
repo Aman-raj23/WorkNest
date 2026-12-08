@@ -59,9 +59,15 @@ export function AuthProvider({ children }) {
   const login = async (email, password) => {
     try {
       const res = await api.post('/auth/login', { email, password });
-      const { user: loggedInUser, token: authToken } = res.data.data;
-      saveSession(loggedInUser, authToken);
-      return { success: true, user: loggedInUser };
+      const data = res.data?.data;
+      if (!data?.user || !data?.token) {
+        return {
+          success: false,
+          message: 'Unexpected server response. Please verify VITE_API_URL points to your backend /api.',
+        };
+      }
+      saveSession(data.user, data.token);
+      return { success: true, user: data.user };
     } catch (err) {
       const message =
         err.response?.data?.message || err.message || 'Login failed. Please check your credentials.';
@@ -72,9 +78,15 @@ export function AuthProvider({ children }) {
   const register = async (userData) => {
     try {
       const res = await api.post('/auth/register', userData);
-      const { user: registeredUser, token: authToken } = res.data.data;
-      saveSession(registeredUser, authToken);
-      return { success: true, user: registeredUser };
+      const data = res.data?.data;
+      if (!data?.user || !data?.token) {
+        return {
+          success: false,
+          message: 'Unexpected server response. Please verify VITE_API_URL points to your backend /api.',
+        };
+      }
+      saveSession(data.user, data.token);
+      return { success: true, user: data.user };
     } catch (err) {
       const message =
         err.response?.data?.message || err.message || 'Registration failed. Please try again.';
@@ -97,9 +109,15 @@ export function AuthProvider({ children }) {
   const verifyLoginOtp = async (email, otp) => {
     try {
       const res = await api.post('/auth/verify-login-otp', { email, otp });
-      const { user: loggedInUser, token: authToken } = res.data.data;
-      saveSession(loggedInUser, authToken);
-      return { success: true, user: loggedInUser };
+      const data = res.data?.data;
+      if (!data?.user || !data?.token) {
+        return {
+          success: false,
+          message: 'Unexpected server response. Please verify VITE_API_URL points to your backend /api.',
+        };
+      }
+      saveSession(data.user, data.token);
+      return { success: true, user: data.user };
     } catch (err) {
       return {
         success: false,

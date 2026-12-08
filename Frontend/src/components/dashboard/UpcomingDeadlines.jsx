@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { Clock, ArrowUpRight } from 'lucide-react';
 
 export default function UpcomingDeadlines({ tasks = [] }) {
-  // If real tasks exist, display them; otherwise show clean placeholder or empty state
   const items = tasks.length > 0 ? tasks.slice(0, 5) : [];
 
   return (
@@ -56,22 +55,20 @@ export default function UpcomingDeadlines({ tasks = [] }) {
                     </td>
                     <td className="py-3 px-2 whitespace-nowrap">
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          item.priority === 'Urgent'
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${item.priority === 'Urgent'
                             ? 'bg-rose-50 text-rose-700'
                             : item.priority === 'High'
-                            ? 'bg-amber-50 text-amber-700'
-                            : 'bg-slate-100 text-slate-700'
-                        }`}
+                              ? 'bg-amber-50 text-amber-700'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
                       >
                         <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            item.priority === 'Urgent'
+                          className={`w-1.5 h-1.5 rounded-full ${item.priority === 'Urgent'
                               ? 'bg-rose-600'
                               : item.priority === 'High'
-                              ? 'bg-amber-600'
-                              : 'bg-slate-500'
-                          }`}
+                                ? 'bg-amber-600'
+                                : 'bg-slate-500'
+                            }`}
                         />
                         {item.priority || 'Medium'}
                       </span>
@@ -89,13 +86,12 @@ export default function UpcomingDeadlines({ tasks = [] }) {
                     </td>
                     <td className="py-3 px-2 text-right whitespace-nowrap">
                       <span
-                        className={`px-2 py-0.5 rounded-md text-[11px] font-medium ${
-                          item.status === 'Completed'
+                        className={`px-2 py-0.5 rounded-md text-[11px] font-medium ${item.status === 'Completed'
                             ? 'bg-emerald-50 text-emerald-700'
                             : item.status === 'In Progress'
-                            ? 'bg-indigo-50 text-indigo-700'
-                            : 'bg-slate-100 text-slate-700'
-                        }`}
+                              ? 'bg-indigo-50 text-indigo-700'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
                       >
                         {item.status || 'To Do'}
                       </span>
