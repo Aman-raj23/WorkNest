@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import {
   Sparkles,
@@ -22,10 +23,27 @@ import { isManagerRole } from '../../utils/roles';
 import Button from '../../components/common/Button';
 import { toast } from 'sonner';
 
+const VALID_TABS = ['plan', 'breakdown', 'risk', 'copilot'];
+
 export default function AIInsights() {
   const { user } = useAuth();
   const canManage = isManagerRole(user?.role);
-  const [activeTab, setActiveTab] = useState('plan'); // 'plan' | 'breakdown' | 'risk' | 'copilot'
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabFromUrl = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState(
+    VALID_TABS.includes(tabFromUrl) ? tabFromUrl : 'plan'
+  );
+
+  useEffect(() => {
+    if (tabFromUrl && VALID_TABS.includes(tabFromUrl) && tabFromUrl !== activeTab) {
+      setActiveTab(tabFromUrl);
+    }
+  }, [tabFromUrl, activeTab]);
+
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId);
+    setSearchParams({ tab: tabId });
+  };
 
   // 1. AI Plan Generator State
   const [goal, setGoal] = useState('');
@@ -230,7 +248,7 @@ export default function AIInsights() {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabChange(tab.id)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-indigo-600 text-white shadow-sm'
