@@ -9,26 +9,24 @@ import {
   Zap,
   Plus,
   ArrowUpRight,
-  ShieldAlert,
   Loader2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { isManagerRole } from '../../utils/roles';
 import { getProjects } from '../../services/projectService';
 import { getTasks, updateTask } from '../../services/taskService';
 import UpcomingDeadlines from '../../components/dashboard/UpcomingDeadlines';
 import ProductivityChart from '../../components/dashboard/ProductivityChart';
-import Button from '../../components/common/Button';
 import { toast } from 'sonner';
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('Overview');
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [autoFixApplied, setAutoFixApplied] = useState(false);
 
   const userName = user?.name ? user.name.split(' ')[0] : 'Workspace Member';
+  const canManage = isManagerRole(user?.role);
 
   const loadDashboardData = async () => {
     try {
@@ -50,16 +48,10 @@ export default function Dashboard() {
     loadDashboardData();
   }, []);
 
-  const handleApplyAutoFix = () => {
-    setAutoFixApplied(true);
-    toast.success('AI Auto-Fix applied: Sprint risks recalculated and optimized!');
-  };
-
   const handleToggleTask = async (task) => {
     const taskId = task._id || task.id;
     const newStatus = task.status === 'Completed' ? 'In Progress' : 'Completed';
 
-    // Optimistic update
     setTasks((prev) =>
       prev.map((t) =>
         (t._id || t.id).toString() === taskId.toString() ? { ...t, status: newStatus } : t
@@ -69,7 +61,7 @@ export default function Dashboard() {
     try {
       await updateTask(taskId, { status: newStatus });
       toast.success(`Task marked as ${newStatus}`);
-    } catch (err) {
+    } catch {
       toast.error('Failed to update task');
       loadDashboardData();
     }
@@ -108,12 +100,14 @@ export default function Dashboard() {
           >
             <Sparkles size={14} /> AI Assistant
           </Link>
-          <Link
-            to="/projects"
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-500 text-xs font-bold shadow-md shadow-indigo-600/20 transition"
-          >
-            <Plus size={14} /> New Project
-          </Link>
+          {canManage && (
+            <Link
+              to="/projects"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-500 text-xs font-bold shadow-md shadow-indigo-600/20 transition"
+            >
+              <Plus size={14} /> New Project
+            </Link>
+          )}
         </div>
       </section>
 
@@ -269,11 +263,17 @@ export default function Dashboard() {
       </section>
 
       {/* Two-Column Content Grid: Deadlines & Charts (Left 8) + Projects & Tasks (Right 4) */}
+      {loading ? (
+        <div className="py-16 flex flex-col items-center justify-center gap-2 text-slate-500">
+          <Loader2 size={24} className="animate-spin text-indigo-600" />
+          <p className="text-xs font-medium">Loading workspace data from MongoDB...</p>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column (8 cols): Critical Deadlines & Velocity Chart */}
+        {/* Left Column (8 cols): Critical Deadlines & Workflow Chart */}
         <div className="lg:col-span-8 space-y-6">
           <UpcomingDeadlines tasks={tasks} />
-          <ProductivityChart />
+          <ProductivityChart tasks={tasks} />
         </div>
 
         {/* Right Column (4 cols): Projects & Today's Tasks */}
@@ -409,6 +409,7 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

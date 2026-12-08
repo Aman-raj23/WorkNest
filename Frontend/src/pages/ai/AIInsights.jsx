@@ -1,16 +1,13 @@
 import { useState } from 'react';
+import ReactMarkdown from 'react-markdown';
 import {
   Sparkles,
   Send,
   Plus,
-  CheckCircle2,
-  AlertTriangle,
   Layers,
-  ArrowRight,
   ShieldCheck,
   BrainCircuit,
   Loader2,
-  Check,
 } from 'lucide-react';
 import {
   generateAIProjectPlan,
@@ -20,10 +17,14 @@ import {
 } from '../../services/aiService';
 import { createProject } from '../../services/projectService';
 import { createTask } from '../../services/taskService';
+import { useAuth } from '../../context/AuthContext';
+import { isManagerRole } from '../../utils/roles';
 import Button from '../../components/common/Button';
 import { toast } from 'sonner';
 
 export default function AIInsights() {
+  const { user } = useAuth();
+  const canManage = isManagerRole(user?.role);
   const [activeTab, setActiveTab] = useState('plan'); // 'plan' | 'breakdown' | 'risk' | 'copilot'
 
   // 1. AI Plan Generator State
@@ -109,7 +110,7 @@ export default function AIInsights() {
       }
 
       toast.success('Project and tasks imported directly into your database!');
-    } catch (err) {
+    } catch {
       toast.error('Failed to import plan into database');
     } finally {
       setImportingPlan(false);
@@ -129,7 +130,7 @@ export default function AIInsights() {
       const result = await decomposeTaskWithAI(taskTitle, taskContext);
       setSubtasks(result);
       toast.success('Task breakdown created by AI!');
-    } catch (err) {
+    } catch {
       toast.error('Failed to decompose task');
     } finally {
       setBreakdownLoading(false);
@@ -152,7 +153,7 @@ export default function AIInsights() {
         });
       }
       toast.success(`Added ${subtasks.length} subtasks to your Kanban board!`);
-    } catch (err) {
+    } catch {
       toast.error('Failed to add subtasks to database');
     } finally {
       setImportingSubtasks(false);
@@ -166,7 +167,7 @@ export default function AIInsights() {
       const data = await predictSprintRiskWithAI({ timestamp: new Date().toISOString() });
       setRiskResult(data);
       toast.success('Sprint risk analysis updated!');
-    } catch (err) {
+    } catch {
       toast.error('Failed to analyze risks');
     } finally {
       setRiskLoading(false);
@@ -189,7 +190,7 @@ export default function AIInsights() {
         ...prev,
         { role: 'assistant', text: reply || 'I analyzed your request. Everything looks on track.' },
       ]);
-    } catch (err) {
+    } catch {
       setChatHistory((prev) => [
         ...prev,
         { role: 'assistant', text: 'Error connecting to AI service. Please verify your backend.' },
@@ -306,7 +307,7 @@ export default function AIInsights() {
                 <h3 className="text-base font-bold text-slate-900">Generated Roadmap</h3>
                 <p className="text-xs text-slate-500">Structured deliverables & tasks</p>
               </div>
-              {generatedPlan && (
+              {generatedPlan && canManage && (
                 <Button
                   variant="primary"
                   size="sm"
@@ -323,6 +324,11 @@ export default function AIInsights() {
                     </>
                   )}
                 </Button>
+              )}
+              {generatedPlan && !canManage && (
+                <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl">
+                  Lead/Admin can import directly
+                </span>
               )}
             </div>
 
@@ -450,7 +456,7 @@ export default function AIInsights() {
                 <h3 className="text-base font-bold text-slate-900">Actionable Subtasks</h3>
                 <p className="text-xs text-slate-500">Ready to add to your Kanban board</p>
               </div>
-              {subtasks.length > 0 && (
+              {subtasks.length > 0 && canManage && (
                 <Button
                   variant="primary"
                   size="sm"
@@ -467,6 +473,11 @@ export default function AIInsights() {
                     </>
                   )}
                 </Button>
+              )}
+              {subtasks.length > 0 && !canManage && (
+                <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl">
+                  Lead/Admin can push to Kanban
+                </span>
               )}
             </div>
 
@@ -621,10 +632,10 @@ export default function AIInsights() {
                   className={`max-w-xl p-3.5 rounded-2xl ${
                     msg.role === 'user'
                       ? 'bg-indigo-600 text-white rounded-br-xs'
-                      : 'bg-slate-100 text-slate-800 rounded-bl-xs'
+                      : 'bg-slate-100 text-slate-800 rounded-bl-xs prose prose-xs max-w-none'
                   }`}
                 >
-                  {msg.text}
+                  {msg.role === 'user' ? msg.text : <ReactMarkdown>{msg.text}</ReactMarkdown>}
                 </div>
               </div>
             ))}

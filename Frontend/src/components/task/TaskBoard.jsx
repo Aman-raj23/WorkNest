@@ -22,7 +22,7 @@ const COLUMNS = [
   { id: 'Completed', label: 'Completed', color: 'bg-emerald-600' },
 ];
 
-function KanbanColumn({ id, label, color, tasks, onSelectTask, onAddTaskToColumn }) {
+function KanbanColumn({ id, label, color, tasks, onSelectTask, onAddTaskToColumn, canManage }) {
   const { setNodeRef, isOver } = useDroppable({ id });
 
   return (
@@ -41,13 +41,15 @@ function KanbanColumn({ id, label, color, tasks, onSelectTask, onAddTaskToColumn
             {tasks.length}
           </span>
         </div>
-        <button
-          onClick={() => onAddTaskToColumn(id)}
-          className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white transition cursor-pointer"
-          title={`Add task to ${label}`}
-        >
-          <Plus size={14} />
-        </button>
+        {canManage && (
+          <button
+            onClick={() => onAddTaskToColumn(id)}
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white transition cursor-pointer"
+            title={`Add task to ${label}`}
+          >
+            <Plus size={14} />
+          </button>
+        )}
       </div>
 
       {/* Task List */}
@@ -75,7 +77,13 @@ function KanbanColumn({ id, label, color, tasks, onSelectTask, onAddTaskToColumn
   );
 }
 
-export default function TaskBoard({ tasks = [], onTaskMove, onSelectTask, onAddTaskToColumn }) {
+export default function TaskBoard({
+  tasks = [],
+  onTaskMove,
+  onSelectTask,
+  onAddTaskToColumn,
+  canManage = false,
+}) {
   const [activeTask, setActiveTask] = useState(null);
 
   const sensors = useSensors(
@@ -129,6 +137,7 @@ export default function TaskBoard({ tasks = [], onTaskMove, onSelectTask, onAddT
             tasks={tasks.filter((t) => t.status === col.id)}
             onSelectTask={onSelectTask}
             onAddTaskToColumn={onAddTaskToColumn}
+            canManage={canManage}
           />
         ))}
       </div>

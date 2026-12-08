@@ -22,8 +22,8 @@ export default function RegisterForm() {
       setError("Please fill in all required fields.");
       return;
     }
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters long.");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long.");
       return;
     }
     if (password !== confirmPassword) {
@@ -41,7 +41,7 @@ export default function RegisterForm() {
       } else {
         setError(result.message || "Registration failed. Please try again.");
       }
-    } catch (err) {
+    } catch {
       setError("Unable to connect to server. Please verify backend is running.");
     } finally {
       setLoading(false);
@@ -127,7 +127,7 @@ export default function RegisterForm() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
+              placeholder="At least 8 characters"
               className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition text-slate-800"
             />
             <button

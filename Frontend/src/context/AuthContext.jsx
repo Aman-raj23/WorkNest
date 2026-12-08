@@ -8,6 +8,14 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const saveSession = (nextUser, authToken) => {
+    setUser(nextUser);
+    setToken(authToken);
+    localStorage.setItem('worknest_token', authToken);
+    localStorage.setItem('worknest_user', JSON.stringify(nextUser));
+    api.defaults.headers.common['Authorization'] = `Bearer ${authToken}`;
+  };
+
   // Initialize authentication from localStorage and verify with backend
   useEffect(() => {
     const initAuth = async () => {
@@ -25,7 +33,6 @@ export function AuthProvider({ children }) {
           }
         }
 
-        // Verify session with backend
         try {
           const res = await api.get('/auth/me');
           if (res.data?.data?.user) {
@@ -34,7 +41,6 @@ export function AuthProvider({ children }) {
             localStorage.setItem('worknest_user', JSON.stringify(verifiedUser));
           }
         } catch (err) {
-          // If token is invalid or expired, clear session
           if (err.response?.status === 401) {
             localStorage.removeItem('worknest_token');
             localStorage.removeItem('worknest_user');
@@ -54,13 +60,7 @@ export function AuthProvider({ children }) {
     try {
       const res = await api.post('/auth/login', { email, password });
       const { user: loggedInUser, token: authToken } = res.data.data;
-
-      setUser(loggedInUser);
-      setToken(authToken);
-      localStorage.setItem('worknest_token', authToken);
-      localStorage.setItem('worknest_user', JSON.stringify(loggedInUser));
-      api.defaults.headers.common['Authorization'] = `Bearer ${authToken}`;
-
+      saveSession(loggedInUser, authToken);
       return { success: true, user: loggedInUser };
     } catch (err) {
       const message =
@@ -73,18 +73,62 @@ export function AuthProvider({ children }) {
     try {
       const res = await api.post('/auth/register', userData);
       const { user: registeredUser, token: authToken } = res.data.data;
-
-      setUser(registeredUser);
-      setToken(authToken);
-      localStorage.setItem('worknest_token', authToken);
-      localStorage.setItem('worknest_user', JSON.stringify(registeredUser));
-      api.defaults.headers.common['Authorization'] = `Bearer ${authToken}`;
-
+      saveSession(registeredUser, authToken);
       return { success: true, user: registeredUser };
     } catch (err) {
       const message =
         err.response?.data?.message || err.message || 'Registration failed. Please try again.';
       return { success: false, message };
+    }
+  };
+
+  const sendLoginOtp = async (email) => {
+    try {
+      const res = await api.post('/auth/send-login-otp', { email });
+      return { success: true, message: res.data?.message || 'OTP sent to your email' };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.response?.data?.message || err.message || 'Failed to send login OTP',
+      };
+    }
+  };
+
+  const verifyLoginOtp = async (email, otp) => {
+    try {
+      const res = await api.post('/auth/verify-login-otp', { email, otp });
+      const { user: loggedInUser, token: authToken } = res.data.data;
+      saveSession(loggedInUser, authToken);
+      return { success: true, user: loggedInUser };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.response?.data?.message || err.message || 'OTP verification failed',
+      };
+    }
+  };
+
+  const sendForgotPasswordOtp = async (email) => {
+    try {
+      const res = await api.post('/auth/forgot-password', { email });
+      return { success: true, message: res.data?.message || 'Reset OTP sent to your email' };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.response?.data?.message || err.message || 'Failed to send reset OTP',
+      };
+    }
+  };
+
+  const resetPasswordWithOtp = async (email, otp, newPassword) => {
+    try {
+      const res = await api.post('/auth/reset-password', { email, otp, newPassword });
+      return { success: true, message: res.data?.message || 'Password updated successfully' };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.response?.data?.message || err.message || 'Failed to reset password',
+      };
     }
   };
 
@@ -111,6 +155,10 @@ export function AuthProvider({ children }) {
         loading,
         login,
         register,
+        sendLoginOtp,
+        verifyLoginOtp,
+        sendForgotPasswordOtp,
+        resetPasswordWithOtp,
         logout,
         updateUser,
       }}

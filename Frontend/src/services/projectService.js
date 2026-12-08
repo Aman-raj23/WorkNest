@@ -24,3 +24,19 @@ export const deleteProject = async (id) => {
   const res = await api.delete(`/projects/${id}`);
   return res.data;
 };
+
+  export const addProjectMember = async (projectId, userIdOrEmail) => {
+    const payload =
+      typeof userIdOrEmail === 'object'
+        ? userIdOrEmail
+        : userIdOrEmail.includes('@')
+          ? { email: userIdOrEmail }
+          : { userId: userIdOrEmail };
+    const res = await api.post(`/projects/${projectId}/members`, payload);
+    return res.data?.data?.project;
+  };
+
+  export const removeProjectMember = async (projectId, userId) => {
+    const res = await api.delete(`/projects/${projectId}/members/${userId}`);
+    return res.data?.data?.project;
+  };

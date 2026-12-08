@@ -8,6 +8,7 @@ import ProtectedRoute from "./ProtectedRoute";
 import Landing from "../pages/landingpage/LandingPage";
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
+import ForgotPassword from "../pages/auth/ForgotPassword";
 
 // Dashboard & App pages
 import Dashboard from "../pages/dashboard/Dashboard";
@@ -29,6 +30,7 @@ export default function AppRoutes() {
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
       </Route>
 
       {/* Protected Dashboard Routes (requires login) */}

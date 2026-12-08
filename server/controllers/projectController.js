@@ -1,9 +1,14 @@
 import Project from '../models/Project.js';
+import User from '../models/User.js';
+import { userProjectFilter, isProjectMember } from '../utils/access.js';
 import { sendSuccess, sendError } from '../utils/response.js';
 
 export const getProjects = async (req, res, next) => {
   try {
-    const projects = await Project.find().populate('team', 'name email avatar role');
+    const projects = await Project.find(userProjectFilter(req.user.id))
+      .populate('owner', 'name email avatar role')
+      .populate('team', 'name email avatar role')
+      .sort({ createdAt: -1 });
     return sendSuccess(res, 200, 'Projects retrieved successfully', { projects });
   } catch (error) {
     next(error);
@@ -12,10 +17,18 @@ export const getProjects = async (req, res, next) => {
 
 export const getProjectById = async (req, res, next) => {
   try {
-    const project = await Project.findById(req.params.id).populate('team', 'name email avatar role');
+    const project = await Project.findById(req.params.id)
+      .populate('owner', 'name email avatar role')
+      .populate('team', 'name email avatar role');
+
     if (!project) {
       return sendError(res, 404, 'Project not found');
     }
+
+    if (!isProjectMember(project, req.user.id)) {
+      return sendError(res, 403, 'Access denied: You are not a member of this project');
+    }
+
     return sendSuccess(res, 200, 'Project details retrieved', { project });
   } catch (error) {
     next(error);
@@ -25,15 +38,22 @@ export const getProjectById = async (req, res, next) => {
 export const createProject = async (req, res, next) => {
   try {
     const { title, category, description, dueDate, priority, progress } = req.body;
-    const project = await Project.create({
+    const creatorId = req.user.id;
+
+    const created = await Project.create({
       title,
       category,
       description,
       dueDate,
       priority: priority || 'Medium',
       progress: progress || 0,
-      team: req.user?.id ? [req.user.id] : [],
+      owner: creatorId,
+      team: [creatorId],
     });
+
+    const project = await Project.findById(created._id)
+      .populate('owner', 'name email avatar role')
+      .populate('team', 'name email avatar role');
 
     return sendSuccess(res, 201, 'Project created successfully', { project });
   } catch (error) {
@@ -43,13 +63,32 @@ export const createProject = async (req, res, next) => {
 
 export const updateProject = async (req, res, next) => {
   try {
-    const project = await Project.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
-    if (!project) {
+    const existing = await Project.findById(req.params.id);
+    if (!existing) {
       return sendError(res, 404, 'Project not found');
     }
+
+    if (!isProjectMember(existing, req.user.id)) {
+      return sendError(res, 403, 'Access denied: You are not a member of this project');
+    }
+
+    const { title, category, description, status, priority, progress, dueDate } = req.body;
+    const updates = {};
+    if (title !== undefined) updates.title = title;
+    if (category !== undefined) updates.category = category;
+    if (description !== undefined) updates.description = description;
+    if (status !== undefined) updates.status = status;
+    if (priority !== undefined) updates.priority = priority;
+    if (progress !== undefined) updates.progress = progress;
+    if (dueDate !== undefined) updates.dueDate = dueDate;
+
+    const project = await Project.findByIdAndUpdate(req.params.id, updates, {
+      new: true,
+      runValidators: true,
+    })
+      .populate('owner', 'name email avatar role')
+      .populate('team', 'name email avatar role');
+
     return sendSuccess(res, 200, 'Project updated successfully', { project });
   } catch (error) {
     next(error);
@@ -58,11 +97,95 @@ export const updateProject = async (req, res, next) => {
 
 export const deleteProject = async (req, res, next) => {
   try {
-    const project = await Project.findByIdAndDelete(req.params.id);
-    if (!project) {
+    const existing = await Project.findById(req.params.id);
+    if (!existing) {
       return sendError(res, 404, 'Project not found');
     }
+
+    if (!isProjectMember(existing, req.user.id)) {
+      return sendError(res, 403, 'Access denied: You are not a member of this project');
+    }
+
+    await Project.findByIdAndDelete(req.params.id);
     return sendSuccess(res, 200, 'Project deleted successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const addProjectMember = async (req, res, next) => {
+  try {
+    const { userId, email } = req.body;
+    if (!userId && !email) {
+      return sendError(res, 400, 'Please provide a registered teammate email');
+    }
+
+    const existing = await Project.findById(req.params.id);
+    if (!existing) {
+      return sendError(res, 404, 'Project not found');
+    }
+
+    if (!isProjectMember(existing, req.user.id)) {
+      return sendError(res, 403, 'Access denied: Only project members can manage this team');
+    }
+
+    const member = userId
+      ? await User.findById(userId)
+      : await User.findOne({ email: email.toLowerCase().trim() });
+
+    if (!member) {
+      return sendError(
+        res,
+        404,
+        'No account found with that email. Ask your teammate to register first.'
+      );
+    }
+
+    const project = await Project.findByIdAndUpdate(
+      req.params.id,
+      { $addToSet: { team: member._id } },
+      { new: true }
+    )
+      .populate('owner', 'name email avatar role')
+      .populate('team', 'name email avatar role');
+
+    return sendSuccess(res, 200, `${member.name} (${member.role}) added to project team`, {
+      project,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const removeProjectMember = async (req, res, next) => {
+  try {
+    const { userId } = req.params;
+    const existing = await Project.findById(req.params.id);
+    if (!existing) {
+      return sendError(res, 404, 'Project not found');
+    }
+
+    if (!isProjectMember(existing, req.user.id)) {
+      return sendError(res, 403, 'Access denied: Only project members can manage this team');
+    }
+
+    if (existing.owner && existing.owner.toString() === userId) {
+      return sendError(res, 400, 'Project owner cannot be removed from the project');
+    }
+
+    if ((existing.team || []).length <= 1) {
+      return sendError(res, 400, 'A project must have at least one team member');
+    }
+
+    const project = await Project.findByIdAndUpdate(
+      req.params.id,
+      { $pull: { team: userId } },
+      { new: true }
+    )
+      .populate('owner', 'name email avatar role')
+      .populate('team', 'name email avatar role');
+
+    return sendSuccess(res, 200, 'Member removed from project team', { project });
   } catch (error) {
     next(error);
   }

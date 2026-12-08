@@ -1,9 +1,6 @@
-import React from "react";
 import { Clock } from "lucide-react";
 
 function ProjectCard({ project, onClick }) {
-  const projectId = project._id || project.id;
-
   return (
     <div
       onClick={onClick}

@@ -9,9 +9,11 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { isManagerRole } from '../../utils/roles';
 
 export default function Sidebar({ isOpen, onClose }) {
   const { user } = useAuth();
+  const canManage = isManagerRole(user?.role);
 
   const mainItems = [
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
@@ -61,6 +63,9 @@ export default function Sidebar({ isOpen, onClose }) {
               <div className="text-left truncate">
                 <p className="text-xs font-bold text-slate-900 truncate">{workspaceName}</p>
                 <p className="text-[10px] text-indigo-600 font-semibold">{user?.role || 'Developer'}</p>
+                <p className="text-[9px] text-slate-400">
+                  {canManage ? 'Manager Access' : 'Contributor Access'}
+                </p>
               </div>
             </div>
           </div>

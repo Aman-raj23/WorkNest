@@ -1,8 +1,14 @@
-import React from "react";
 import { X } from "lucide-react";
 import TaskForm from "../../components/task/TaskForm";
 
-function CreateTask({ isOpen, onClose, onCreate }) {
+function CreateTask({
+  isOpen,
+  onClose,
+  onCreate,
+  defaultStatus = "To Do",
+  projects = [],
+  users = [],
+}) {
   if (!isOpen) return null;
 
   return (
@@ -18,7 +24,13 @@ function CreateTask({ isOpen, onClose, onCreate }) {
           </button>
         </div>
 
-        <TaskForm onSubmit={onCreate} onCancel={onClose} />
+        <TaskForm
+          onSubmit={onCreate}
+          onCancel={onClose}
+          defaultStatus={defaultStatus}
+          projects={projects}
+          users={users}
+        />
       </div>
     </div>
   );

@@ -5,16 +5,18 @@ import {
   updateTask,
   deleteTask,
 } from '../controllers/taskController.js';
-import { protect } from '../middleware/auth.js';
+import { protect, authorize, MANAGER_ROLES } from '../middleware/auth.js';
 
 const router = express.Router();
 
+router.use(protect);
+
 router.route('/')
   .get(getTasks)
-  .post(protect, createTask);
+  .post(authorize(...MANAGER_ROLES), createTask);
 
 router.route('/:id')
-  .put(protect, updateTask)
-  .delete(protect, deleteTask);
+  .put(updateTask)
+  .delete(authorize(...MANAGER_ROLES), deleteTask);
 
 export default router;

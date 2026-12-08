@@ -41,6 +41,25 @@ const userSchema = new mongoose.Schema(
         ref: 'Workspace',
       },
     ],
+    otpCodeHash: {
+      type: String,
+      select: false,
+    },
+    otpExpiresAt: {
+      type: Date,
+      select: false,
+    },
+    otpPurpose: {
+      type: String,
+      enum: ['login', 'reset', null],
+      default: null,
+      select: false,
+    },
+    otpAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
   },
   {
     timestamps: true,

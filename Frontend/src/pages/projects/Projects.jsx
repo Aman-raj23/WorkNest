@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Plus, Search, LayoutGrid, List, FolderKanban, CheckCircle2, Clock, Users, Loader2 } from 'lucide-react';
 import { getProjects, createProject } from '../../services/projectService';
+import { useAuth } from '../../context/AuthContext';
+import { isManagerRole } from '../../utils/roles';
 import ProjectCard from '../../components/project/ProjectCard';
 import ProjectList from '../../components/project/ProjectList';
 import CreateProject from './CreateProject';
@@ -9,6 +12,9 @@ import Button from '../../components/common/Button';
 import { toast } from 'sonner';
 
 export default function Projects() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const canManage = isManagerRole(user?.role);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('All');
@@ -21,7 +27,7 @@ export default function Projects() {
       setLoading(true);
       const data = await getProjects();
       setProjects(data || []);
-    } catch (err) {
+    } catch {
       toast.error('Failed to load projects from server');
     } finally {
       setLoading(false);
@@ -65,14 +71,20 @@ export default function Projects() {
             Monitor real projects, roadmap initiatives, and team deliverables
           </p>
         </div>
-        <Button
-          variant="primary"
-          size="sm"
-          icon={Plus}
-          onClick={() => setShowModal(true)}
-        >
-          Create Project
-        </Button>
+        {canManage ? (
+          <Button
+            variant="primary"
+            size="sm"
+            icon={Plus}
+            onClick={() => setShowModal(true)}
+          >
+            Create Project
+          </Button>
+        ) : (
+          <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl">
+            {user?.role || 'Contributor'} View (Lead/Admin creates projects)
+          </span>
+        )}
       </div>
 
       {/* Quick Summary Metrics Strip */}
@@ -193,15 +205,21 @@ export default function Projects() {
               : 'Create your first project to start organizing tasks, roadmaps, and sprint cycles.'
           }
           action={
-            <Button variant="primary" size="sm" onClick={() => setShowModal(true)}>
-              Create First Project
-            </Button>
+            canManage ? (
+              <Button variant="primary" size="sm" onClick={() => setShowModal(true)}>
+                Create First Project
+              </Button>
+            ) : null
           }
         />
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {filteredProjects.map((proj) => (
-            <ProjectCard key={proj._id || proj.id} project={proj} />
+            <ProjectCard
+              key={proj._id || proj.id}
+              project={proj}
+              onClick={() => navigate(`/projects/${proj._id || proj.id}`)}
+            />
           ))}
         </div>
       ) : (

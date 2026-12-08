@@ -4,7 +4,29 @@ import {
   predictSprintRisk,
   askCopilot,
 } from '../services/geminiService.js';
+import Project from '../models/Project.js';
+import Task from '../models/Task.js';
+import { userProjectFilter } from '../utils/access.js';
 import { sendSuccess, sendError } from '../utils/response.js';
+
+const getUserWorkspaceData = async (userId) => {
+  const projects = await Project.find(userProjectFilter(userId))
+    .select('title status priority progress dueDate')
+    .lean();
+  const projectIds = projects.map((p) => p._id);
+
+  const tasks = await Task.find({
+    $or: [
+      { project: { $in: projectIds } },
+      { assigneeUser: userId },
+      { createdBy: userId },
+    ],
+  })
+    .select('title status priority projectName dueDate')
+    .lean();
+
+  return { projects, tasks };
+};
 
 export const planProject = async (req, res, next) => {
   try {
@@ -36,7 +58,24 @@ export const decomposeTask = async (req, res, next) => {
 
 export const analyzeRisks = async (req, res, next) => {
   try {
-    const sprintData = req.body || {};
+    const { projects, tasks } = await getUserWorkspaceData(req.user.id);
+
+    const sprintData = {
+      ...(req.body || {}),
+      totalProjects: projects.length,
+      totalTasks: tasks.length,
+      projects: projects.slice(0, 10),
+      tasksByStatus: {
+        toDo: tasks.filter((t) => t.status === 'To Do').length,
+        inProgress: tasks.filter((t) => t.status === 'In Progress').length,
+        inReview: tasks.filter((t) => t.status === 'In Review').length,
+        completed: tasks.filter((t) => t.status === 'Completed').length,
+      },
+      urgentOrHighTasks: tasks
+        .filter((t) => t.priority === 'Urgent' || t.priority === 'High')
+        .slice(0, 10),
+    };
+
     const riskAnalysis = await predictSprintRisk(sprintData);
     return sendSuccess(res, 200, 'Sprint risk analysis generated', { riskAnalysis });
   } catch (error) {
@@ -51,7 +90,13 @@ export const copilotChat = async (req, res, next) => {
       return sendError(res, 400, 'Please provide a query prompt');
     }
 
-    const reply = await askCopilot(prompt, context);
+    let workspaceContext = context || '';
+    if (!workspaceContext) {
+      const { projects, tasks } = await getUserWorkspaceData(req.user.id);
+      workspaceContext = `User's accessible workspace has ${projects.length} projects and ${tasks.length} tasks.`;
+    }
+
+    const reply = await askCopilot(prompt, workspaceContext);
     return sendSuccess(res, 200, 'Copilot response received', { reply });
   } catch (error) {
     next(error);

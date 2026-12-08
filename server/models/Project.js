@@ -39,6 +39,10 @@ const projectSchema = new mongoose.Schema(
       type: String,
       default: 'Next Sprint',
     },
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
     team: [
       {
         type: mongoose.Schema.Types.ObjectId,

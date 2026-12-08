@@ -4,6 +4,8 @@ import { Calendar, GripVertical } from 'lucide-react';
 
 export default function TaskCard({ task, onClick }) {
   const taskId = (task._id || task.id || '').toString();
+  const assigneeName = task.assigneeUser?.name || task.assignee || 'Unassigned';
+  const assigneeAvatar = task.assigneeUser?.avatar || task.avatar;
 
   const {
     attributes,
@@ -42,10 +44,10 @@ export default function TaskCard({ task, onClick }) {
       }`}
     >
       <div className="flex items-start justify-between gap-2 mb-2">
-        <span className="text-[10px] font-semibold text-slate-400">
+        <span className="text-[10px] font-semibold text-slate-400 truncate">
           {task.projectName || 'General'}
         </span>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <span
             className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${getPriorityStyle(
               task.priority || 'Medium'
@@ -53,7 +55,6 @@ export default function TaskCard({ task, onClick }) {
           >
             {task.priority || 'Medium'}
           </span>
-          {/* Drag Handle */}
           <div
             {...attributes}
             {...listeners}
@@ -65,7 +66,7 @@ export default function TaskCard({ task, onClick }) {
         </div>
       </div>
 
-      {/* Task Title (clickable to view details) */}
+      {/* Task Title */}
       <h4
         onClick={onClick}
         className="text-xs font-bold text-slate-900 leading-snug cursor-pointer hover:text-indigo-600 transition"
@@ -75,22 +76,22 @@ export default function TaskCard({ task, onClick }) {
 
       {/* Footer Info */}
       <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-100 text-[11px] text-slate-500">
-        <div className="flex items-center gap-1.5">
-          {task.avatar ? (
+        <div className="flex items-center gap-1.5 min-w-0">
+          {assigneeAvatar ? (
             <img
-              src={task.avatar}
-              alt={task.assignee || 'User'}
-              className="w-5 h-5 rounded-full object-cover border border-slate-200"
+              src={assigneeAvatar}
+              alt={assigneeName}
+              className="w-5 h-5 rounded-full object-cover border border-slate-200 shrink-0"
             />
           ) : (
-            <div className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 font-bold text-[9px] flex items-center justify-center">
-              {(task.assignee || 'U').charAt(0)}
+            <div className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 font-bold text-[9px] flex items-center justify-center shrink-0">
+              {assigneeName.charAt(0)}
             </div>
           )}
-          <span className="truncate max-w-[80px]">{task.assignee || 'Unassigned'}</span>
+          <span className="truncate max-w-[100px]">{assigneeName}</span>
         </div>
 
-        <div className="flex items-center gap-2 text-slate-400 text-[10px]">
+        <div className="flex items-center gap-2 text-slate-400 text-[10px] shrink-0">
           {task.dueDate && (
             <span className="flex items-center gap-1">
               <Calendar size={11} />
