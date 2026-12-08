@@ -36,6 +36,9 @@ export default function Projects() {
 
   useEffect(() => {
     fetchProjectsList();
+    const handleRefresh = () => fetchProjectsList();
+    window.addEventListener('worknest:refresh', handleRefresh);
+    return () => window.removeEventListener('worknest:refresh', handleRefresh);
   }, []);
 
   const handleCreateProject = async (projectData) => {

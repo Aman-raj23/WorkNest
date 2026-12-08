@@ -16,6 +16,7 @@ import Projects from "../pages/projects/Projects";
 import ProjectDetails from "../pages/projects/ProjectDetails";
 import Tasks from "../pages/tasks/Tasks";
 import AIInsights from "../pages/ai/AIInsights";
+import Notifications from "../pages/notifications/Notifications";
 
 // Error pages
 import NotFound from "../pages/errors/NotFound";
@@ -41,6 +42,7 @@ export default function AppRoutes() {
           <Route path="/projects/:id" element={<ProjectDetails />} />
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/ai-insights" element={<AIInsights />} />
+          <Route path="/notifications" element={<Notifications />} />
         </Route>
       </Route>
 

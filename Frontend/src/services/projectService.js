@@ -10,6 +10,14 @@ export const getProjectById = async (id) => {
   return res.data?.data?.project || null;
 };
 
+export const getProjectDetails = async (id) => {
+  const res = await api.get(`/projects/${id}`);
+  return {
+    project: res.data?.data?.project || null,
+    pendingInvitations: res.data?.data?.pendingInvitations || [],
+  };
+};
+
 export const createProject = async (projectData) => {
   const res = await api.post('/projects', projectData);
   return res.data?.data?.project;
@@ -25,18 +33,22 @@ export const deleteProject = async (id) => {
   return res.data;
 };
 
-  export const addProjectMember = async (projectId, userIdOrEmail) => {
-    const payload =
-      typeof userIdOrEmail === 'object'
-        ? userIdOrEmail
-        : userIdOrEmail.includes('@')
-          ? { email: userIdOrEmail }
-          : { userId: userIdOrEmail };
-    const res = await api.post(`/projects/${projectId}/members`, payload);
-    return res.data?.data?.project;
+export const addProjectMember = async (projectId, userIdOrEmail) => {
+  const payload =
+    typeof userIdOrEmail === 'object'
+      ? userIdOrEmail
+      : userIdOrEmail.includes('@')
+      ? { email: userIdOrEmail }
+      : { userId: userIdOrEmail };
+  const res = await api.post(`/projects/${projectId}/members`, payload);
+  return {
+    message: res.data?.message,
+    project: res.data?.data?.project,
+    pendingInvitations: res.data?.data?.pendingInvitations || [],
   };
+};
 
-  export const removeProjectMember = async (projectId, userId) => {
-    const res = await api.delete(`/projects/${projectId}/members/${userId}`);
-    return res.data?.data?.project;
-  };
+export const removeProjectMember = async (projectId, userId) => {
+  const res = await api.delete(`/projects/${projectId}/members/${userId}`);
+  return res.data?.data?.project;
+};

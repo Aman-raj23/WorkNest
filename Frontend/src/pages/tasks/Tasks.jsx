@@ -45,6 +45,9 @@ export default function Tasks() {
 
   useEffect(() => {
     fetchTasksList();
+    const handleRefresh = () => fetchTasksList();
+    window.addEventListener('worknest:refresh', handleRefresh);
+    return () => window.removeEventListener('worknest:refresh', handleRefresh);
   }, [fetchTasksList]);
 
   const handleTaskMove = async (taskId, newStatus) => {

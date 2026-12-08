@@ -1,7 +1,18 @@
 import Project from '../models/Project.js';
 import User from '../models/User.js';
+import Notification from '../models/Notification.js';
 import { userProjectFilter, isProjectMember } from '../utils/access.js';
 import { sendSuccess, sendError } from '../utils/response.js';
+
+const getPendingInvitationsForProject = async (projectId) => {
+  return await Notification.find({
+    project: projectId,
+    type: 'invitation',
+    inviteStatus: 'pending',
+  })
+    .populate('recipient', 'name email role avatar')
+    .sort({ createdAt: -1 });
+};
 
 export const getProjects = async (req, res, next) => {
   try {
@@ -29,7 +40,12 @@ export const getProjectById = async (req, res, next) => {
       return sendError(res, 403, 'Access denied: You are not a member of this project');
     }
 
-    return sendSuccess(res, 200, 'Project details retrieved', { project });
+    const pendingInvitations = await getPendingInvitationsForProject(project._id);
+
+    return sendSuccess(res, 200, 'Project details retrieved', {
+      project,
+      pendingInvitations,
+    });
   } catch (error) {
     next(error);
   }
@@ -106,6 +122,7 @@ export const deleteProject = async (req, res, next) => {
       return sendError(res, 403, 'Access denied: You are not a member of this project');
     }
 
+    await Notification.deleteMany({ project: existing._id });
     await Project.findByIdAndDelete(req.params.id);
     return sendSuccess(res, 200, 'Project deleted successfully');
   } catch (error) {
@@ -120,7 +137,10 @@ export const addProjectMember = async (req, res, next) => {
       return sendError(res, 400, 'Please provide a registered teammate email');
     }
 
-    const existing = await Project.findById(req.params.id);
+    const existing = await Project.findById(req.params.id)
+      .populate('owner', 'name email avatar role')
+      .populate('team', 'name email avatar role');
+
     if (!existing) {
       return sendError(res, 404, 'Project not found');
     }
@@ -141,17 +161,43 @@ export const addProjectMember = async (req, res, next) => {
       );
     }
 
-    const project = await Project.findByIdAndUpdate(
-      req.params.id,
-      { $addToSet: { team: member._id } },
-      { new: true }
-    )
-      .populate('owner', 'name email avatar role')
-      .populate('team', 'name email avatar role');
+    if (isProjectMember(existing, member._id)) {
+      return sendError(res, 400, `${member.name} is already a member of this project`);
+    }
 
-    return sendSuccess(res, 200, `${member.name} (${member.role}) added to project team`, {
-      project,
+    const alreadyInvited = await Notification.findOne({
+      project: existing._id,
+      recipient: member._id,
+      type: 'invitation',
+      inviteStatus: 'pending',
     });
+
+    if (alreadyInvited) {
+      return sendError(res, 400, `An invitation is already pending for ${member.email}`);
+    }
+
+    const invitation = await Notification.create({
+      recipient: member._id,
+      invitedBy: req.user.id,
+      project: existing._id,
+      title: `Project Invitation: ${existing.title}`,
+      description: `${req.user.name} (${req.user.role}) invited you to join "${existing.title}".`,
+      type: 'invitation',
+      inviteStatus: 'pending',
+    });
+
+    const pendingInvitations = await getPendingInvitationsForProject(existing._id);
+
+    return sendSuccess(
+      res,
+      200,
+      `Invitation sent to ${member.name} (${member.email}). They will join once they accept.`,
+      {
+        project: existing,
+        pendingInvitations,
+        invitation,
+      }
+    );
   } catch (error) {
     next(error);
   }

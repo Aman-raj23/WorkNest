@@ -1,21 +1,48 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Bell,
   LogOut,
   Menu,
   ChevronDown,
+  Check,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import {
+  getNotifications,
+  acceptProjectInvitation,
+  declineProjectInvitation,
+  markAllNotificationsRead,
+} from '../../services/notificationService';
+import { toast } from 'sonner';
 
 export default function Navbar({ onToggleSidebar }) {
-  const { user, logout } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [actionLoadingId, setActionLoadingId] = useState(null);
 
   const notifRef = useRef(null);
   const profileRef = useRef(null);
+
+  const fetchNotifications = useCallback(async () => {
+    if (!isAuthenticated) return;
+    try {
+      const list = await getNotifications();
+      setNotifications(list || []);
+    } catch {
+      // ignore background polling errors
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 15000);
+    return () => clearInterval(interval);
+  }, [fetchNotifications]);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -31,10 +58,48 @@ export default function Navbar({ onToggleSidebar }) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const handleAccept = async (notifId) => {
+    try {
+      setActionLoadingId(notifId);
+      const res = await acceptProjectInvitation(notifId);
+      toast.success(res.message || 'Invitation accepted!');
+      await fetchNotifications();
+      window.dispatchEvent(new Event('worknest:refresh'));
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to accept invitation');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleDecline = async (notifId) => {
+    try {
+      setActionLoadingId(notifId);
+      await declineProjectInvitation(notifId);
+      toast.info('Invitation declined');
+      await fetchNotifications();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to decline invitation');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await markAllNotificationsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } catch {
+      // ignore
+    }
+  };
+
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   const currentUser = user || {
     name: 'Workspace User',
@@ -78,33 +143,106 @@ export default function Navbar({ onToggleSidebar }) {
         {/* Notifications Dropdown */}
         <div className="relative" ref={notifRef}>
           <button
-            onClick={() => setShowNotifications(!showNotifications)}
+            onClick={() => {
+              const next = !showNotifications;
+              setShowNotifications(next);
+              if (next) fetchNotifications();
+            }}
             className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition relative cursor-pointer"
-            title="System Updates"
+            title="Notifications"
           >
             <Bell size={18} />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-indigo-600 rounded-full ring-2 ring-white" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-indigo-600 text-white text-[10px] font-bold rounded-full ring-2 ring-white flex items-center justify-center">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-100 p-4 z-50">
+            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-100 p-4 z-50">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h4 className="font-bold text-slate-900 text-xs">System Activity</h4>
-                <span className="text-[10px] text-slate-400">Live</span>
+                <h4 className="font-bold text-slate-900 text-xs">
+                  Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}
+                </h4>
+                <div className="flex items-center gap-3">
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleMarkAllRead}
+                      className="text-[11px] text-slate-500 hover:text-slate-800 font-medium cursor-pointer"
+                    >
+                      Mark read
+                    </button>
+                  )}
+                  <Link
+                    to="/notifications"
+                    onClick={() => setShowNotifications(false)}
+                    className="text-[11px] text-indigo-600 font-semibold hover:underline"
+                  >
+                    View All
+                  </Link>
+                </div>
               </div>
-              <div className="py-2 space-y-2 text-xs">
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <p className="font-semibold text-slate-800">
-                    Database synchronizer active
+
+              <div className="py-2 space-y-2 max-h-80 overflow-y-auto text-xs">
+                {notifications.length === 0 ? (
+                  <p className="text-center text-slate-400 py-6 text-xs">
+                    No notifications yet.
                   </p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Real-time MongoDB connection</p>
-                </div>
-                <div className="p-2.5 rounded-xl bg-indigo-50/50 border border-indigo-100">
-                  <p className="font-semibold text-indigo-900">
-                    AI Project Roadmap Generator ready
-                  </p>
-                  <p className="text-[10px] text-indigo-500 mt-0.5">Powered by Google Gemini</p>
-                </div>
+                ) : (
+                  notifications.slice(0, 6).map((n) => (
+                    <div
+                      key={n._id}
+                      className={`p-3 rounded-xl border space-y-2 ${
+                        !n.read
+                          ? 'bg-indigo-50/50 border-indigo-100'
+                          : 'bg-slate-50/70 border-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-semibold text-slate-900">{n.title}</p>
+                        {!n.read && (
+                          <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0 mt-1" />
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-600 leading-relaxed">{n.description}</p>
+
+                      {n.type === 'invitation' && n.inviteStatus === 'pending' && (
+                        <div className="flex items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            disabled={actionLoadingId === n._id}
+                            onClick={() => handleAccept(n._id)}
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                          >
+                            <Check size={12} /> Accept
+                          </button>
+                          <button
+                            type="button"
+                            disabled={actionLoadingId === n._id}
+                            onClick={() => handleDecline(n._id)}
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                          >
+                            <X size={12} /> Decline
+                          </button>
+                        </div>
+                      )}
+
+                      {n.type === 'invitation' && n.inviteStatus !== 'pending' && (
+                        <span
+                          className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
+                            n.inviteStatus === 'accepted'
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : 'bg-slate-200 text-slate-600'
+                          }`}
+                        >
+                          {n.inviteStatus}
+                        </span>
+                      )}
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}

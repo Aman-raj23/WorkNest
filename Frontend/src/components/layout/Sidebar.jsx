@@ -4,6 +4,7 @@ import {
   FolderKanban,
   CheckSquare,
   Sparkles,
+  Bell,
   Building2,
   HardDrive,
   X,
@@ -19,6 +20,7 @@ export default function Sidebar({ isOpen, onClose }) {
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     { name: 'Projects', path: '/projects', icon: FolderKanban },
     { name: 'Kanban Board', path: '/tasks', icon: CheckSquare },
+    { name: 'Notifications', path: '/notifications', icon: Bell },
   ];
 
   const intelligenceItems = [

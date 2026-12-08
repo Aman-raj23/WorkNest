@@ -46,6 +46,9 @@ export default function Dashboard() {
 
   useEffect(() => {
     loadDashboardData();
+    const handleRefresh = () => loadDashboardData();
+    window.addEventListener('worknest:refresh', handleRefresh);
+    return () => window.removeEventListener('worknest:refresh', handleRefresh);
   }, []);
 
   const handleToggleTask = async (task) => {
