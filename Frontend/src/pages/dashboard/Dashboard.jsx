@@ -93,7 +93,7 @@ export default function Dashboard() {
             <span>{user?.role || 'Workspace'} • Live Overview</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-            Welcome back, {userName} <span className="inline-block cursor-default">👋</span>
+            Welcome, {userName}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 max-w-xl">
             Here is your current progress across {projects.length} project
@@ -231,9 +231,8 @@ export default function Dashboard() {
                 High Priority
               </span>
               <div
-                className={`text-3xl font-extrabold mt-1 ${
-                  openPriorityTasks.length > 0 ? 'text-amber-600' : 'text-emerald-600'
-                }`}
+                className={`text-3xl font-extrabold mt-1 ${openPriorityTasks.length > 0 ? 'text-amber-600' : 'text-emerald-600'
+                  }`}
               >
                 {openPriorityTasks.length > 0 ? openPriorityTasks.length : '0'}{' '}
                 <span className="text-xs font-normal text-slate-400">
@@ -242,11 +241,10 @@ export default function Dashboard() {
               </div>
             </div>
             <div
-              className={`w-10 h-10 rounded-2xl flex items-center justify-center ${
-                openPriorityTasks.length > 0
+              className={`w-10 h-10 rounded-2xl flex items-center justify-center ${openPriorityTasks.length > 0
                   ? 'bg-amber-50 text-amber-600'
                   : 'bg-emerald-50 text-emerald-600'
-              }`}
+                }`}
             >
               <AlertTriangle size={20} />
             </div>
@@ -374,11 +372,10 @@ export default function Dashboard() {
                             {proj.category || 'General'}
                           </span>
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                              proj.status === 'Completed'
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${proj.status === 'Completed'
                                 ? 'bg-emerald-100 text-emerald-700'
                                 : 'bg-indigo-100 text-indigo-700'
-                            }`}
+                              }`}
                           >
                             {proj.status || 'In Progress'}
                           </span>
@@ -436,16 +433,15 @@ export default function Dashboard() {
                       <div
                         key={taskId}
                         onClick={() => handleToggleTask(task)}
-                        className={`p-3 rounded-2xl border transition cursor-pointer flex items-start gap-3 ${
-                          task.status === 'Completed'
+                        className={`p-3 rounded-2xl border transition cursor-pointer flex items-start gap-3 ${task.status === 'Completed'
                             ? 'bg-slate-50 border-slate-200 opacity-60 line-through'
                             : 'bg-white border-slate-200/80 hover:border-indigo-400 shadow-2xs'
-                        }`}
+                          }`}
                       >
                         <input
                           type="checkbox"
                           checked={task.status === 'Completed'}
-                          onChange={() => {}}
+                          onChange={() => { }}
                           className="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer"
                         />
                         <div className="flex-1 min-w-0">
@@ -457,13 +453,12 @@ export default function Dashboard() {
                               {task.projectName || 'General'}
                             </span>
                             <span
-                              className={`text-[9px] px-1.5 py-0.2 rounded font-bold ${
-                                task.priority === 'Urgent'
+                              className={`text-[9px] px-1.5 py-0.2 rounded font-bold ${task.priority === 'Urgent'
                                   ? 'bg-rose-100 text-rose-700'
                                   : task.priority === 'High'
-                                  ? 'bg-amber-100 text-amber-700'
-                                  : 'bg-slate-100 text-slate-600'
-                              }`}
+                                    ? 'bg-amber-100 text-amber-700'
+                                    : 'bg-slate-100 text-slate-600'
+                                }`}
                             >
                               {task.priority || 'Medium'}
                             </span>
